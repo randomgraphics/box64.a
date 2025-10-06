@@ -1854,6 +1854,11 @@ void CreateCpuCacheSize(int fd, int cpu, int index)
     (void)dummy;
 }
 
+#define TMP_CPUINFO "box64_tmpcpuinfo"
+#define TMP_CPUTOPO "box64_tmpcputopo%d"
+#define TMP_CLOCKSOURCE "box64_tmpclocksource"
+#endif
+
 #ifdef ANDROID
 static int shm_open(const char *name, int oflag, mode_t mode) {
     return -1;
@@ -1863,10 +1868,6 @@ static int shm_unlink(const char *name) {
 }
 #endif
 
-#define TMP_CPUINFO "box64_tmpcpuinfo"
-#define TMP_CPUTOPO "box64_tmpcputopo%d"
-#define TMP_CLOCKSOURCE "box64_tmpclocksource"
-#endif
 #define TMP_MEMMAP  "box64_tmpmemmap"
 #define TMP_CMDLINE "box64_tmpcmdline"
 #define TMP_CPUPRESENT "box64_cpupresent"
@@ -2184,7 +2185,7 @@ EXPORT int32_t my_nftw(x64emu_t* emu, void* pathname, void* B, int32_t nopenfd, 
 }
 #endif
 
-#ifndef NOALIGN
+#if !defined(__NR_epoll_ctl) || !defined(NOALIGN)
 EXPORT int32_t my_epoll_ctl(x64emu_t* emu, int32_t epfd, int32_t op, int32_t fd, void* event)
 {
     struct epoll_event _event[1] = {0};
@@ -2192,6 +2193,8 @@ EXPORT int32_t my_epoll_ctl(x64emu_t* emu, int32_t epfd, int32_t op, int32_t fd,
         AlignEpollEvent(_event, event, 1);
     return epoll_ctl(epfd, op, fd, event?_event:NULL);
 }
+#endif
+#if !defined(__NR_epoll_wait) || !defined(NOALIGN)
 EXPORT int32_t my_epoll_wait(x64emu_t* emu, int32_t epfd, void* events, int32_t maxevents, int32_t timeout)
 {
     struct epoll_event _events[maxevents];
@@ -2201,6 +2204,8 @@ EXPORT int32_t my_epoll_wait(x64emu_t* emu, int32_t epfd, void* events, int32_t 
         UnalignEpollEvent(events, _events, ret);
     return ret;
 }
+#endif
+#ifndef NOALIGN
 EXPORT int32_t my_epoll_pwait(x64emu_t* emu, int32_t epfd, void* events, int32_t maxevents, int32_t timeout, const sigset_t *sigmask)
 {
     struct epoll_event _events[maxevents];
